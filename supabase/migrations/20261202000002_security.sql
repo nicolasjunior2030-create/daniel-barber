@@ -319,8 +319,11 @@ on conflict (id) do update
       file_size_limit = excluded.file_size_limit,
       allowed_mime_types = excluded.allowed_mime_types;
 
-create policy media_public_read on storage.objects
-  for select to anon, authenticated using (bucket_id = 'media');
+-- Bucket público: as imagens são servidas pela URL pública sem política de SELECT,
+-- o que também impede que visitantes listem todos os arquivos do bucket.
+-- Gerentes precisam de SELECT para que o Storage consiga substituir/remover arquivos.
+create policy media_manager_select on storage.objects
+  for select to authenticated using (bucket_id = 'media' and (select public.is_manager()));
 create policy media_manager_insert on storage.objects
   for insert to authenticated with check (bucket_id = 'media' and (select public.is_manager()));
 create policy media_manager_update on storage.objects
